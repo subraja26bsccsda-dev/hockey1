@@ -52,13 +52,16 @@ body {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  background: rgba(15, 23, 42, 0.78);
+  background: rgba(15, 23, 42, 0.82);
   border-radius: 14px;
   text-align: center;
+  opacity: 1;
+  transition: opacity 0.35s ease;
 }
 
 .level-overlay.hidden {
-  display: none;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .level-overlay h2 {

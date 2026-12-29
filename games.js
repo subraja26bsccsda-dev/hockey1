@@ -406,15 +406,25 @@
       state.goalAnimTimer = 1.2;
       playGoalSound();
 
+      state.levelComplete = true;
+      if (overlayTitle) overlayTitle.textContent = "GOAL SCORED!";
       if (state.level === 1) {
-        state.levelComplete = true;
-        if (overlayTitle) overlayTitle.textContent = "GOAL SCORED!";
-        if (overlayMessage) overlayMessage.textContent = "Level 1 Complete!";
+        if (overlayMessage) {
+          overlayMessage.textContent = `Level 1 Complete! Score: ${state.playerScore}`;
+        }
         if (nextLevelBtn) nextLevelBtn.textContent = "Proceed to Level 2";
-        if (levelOverlay) levelOverlay.classList.remove("hidden");
+      } else if (state.level === 2) {
+        if (overlayMessage) {
+          overlayMessage.textContent = `Level 2 Complete! Level 3 Unlocked! Score: ${state.playerScore}`;
+        }
+        if (nextLevelBtn) nextLevelBtn.textContent = "Proceed to Level 3";
       } else {
-        resetPositions(-1);
+        if (overlayMessage) {
+          overlayMessage.textContent = `Level ${state.level} Complete! Score: ${state.playerScore}`;
+        }
+        if (nextLevelBtn) nextLevelBtn.textContent = `Proceed to Level ${state.level + 1}`;
       }
+      if (levelOverlay) levelOverlay.classList.remove("hidden");
       return;
     }
 
