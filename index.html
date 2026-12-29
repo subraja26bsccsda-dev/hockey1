@@ -12,7 +12,14 @@
       <h1>Hockey Rush</h1>
       <p class="controls-hint">Move: WASD / Arrow Keys &bull; Dash: Space &bull; Reset: R</p>
     </header>
-    <canvas id="gameCanvas" width="1000" height="600"></canvas>
+    <div class="canvas-wrapper">
+      <canvas id="gameCanvas" width="1000" height="600"></canvas>
+      <div id="levelCompleteOverlay" class="level-overlay hidden">
+        <h2>GOAL SCORED!</h2>
+        <p>Level 1 Complete!</p>
+        <button id="nextLevelBtn" type="button">Proceed to Level 2</button>
+      </div>
+    </div>
   </main>
   <script src="games.js"></script>
 </body>

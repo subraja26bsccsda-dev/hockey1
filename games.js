@@ -3,6 +3,8 @@
 
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
+  const levelOverlay = document.getElementById("levelCompleteOverlay");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
 
   const WIDTH = canvas.width;   // 1000
   const HEIGHT = canvas.height; // 600
@@ -15,14 +17,41 @@
   const keys = Object.create(null);
 
   const state = {
+    level: 1,
     playerScore: 0,
     aiScore: 0,
     goalBannerTimer: 0,
+    goalAnimTimer: 0,
+    levelComplete: false,
     lastScorer: "",
     collisionMessage: "",
     collisionTimer: 0,
     lastTime: 0,
   };
+
+  function playGoalSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const audioCtx = new AudioCtx();
+      const now = audioCtx.currentTime;
+
+      [440, 554.37, 659.25].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.18, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.36);
+      });
+    } catch {
+      // Ignore audio errors if blocked by browser autoplay policy
+    }
+  }
 
   const defenders = [
     {
@@ -113,11 +142,26 @@
   }
 
   function resetGame() {
+    state.level = 1;
     state.playerScore = 0;
     state.aiScore = 0;
     state.goalBannerTimer = 0;
+    state.goalAnimTimer = 0;
+    state.levelComplete = false;
     state.lastScorer = "";
+    if (levelOverlay) levelOverlay.classList.add("hidden");
     resetPositions(Math.random() < 0.5 ? 1 : -1);
+  }
+
+  if (nextLevelBtn) {
+    nextLevelBtn.addEventListener("click", () => {
+      state.level += 1;
+      state.levelComplete = false;
+      state.goalBannerTimer = 0;
+      state.goalAnimTimer = 0;
+      if (levelOverlay) levelOverlay.classList.add("hidden");
+      resetPositions(1);
+    });
   }
 
   window.addEventListener("keydown", (e) => {
@@ -307,15 +351,26 @@
       puck.vx = Math.abs(puck.vx) * 0.9;
     }
 
-    // Right wall / goal
-    if (puck.x + puck.radius > WIDTH - RINK_MARGIN) {
-      if (inGoalMouth) {
-        state.playerScore += 1;
-        state.lastScorer = "Blue Scores!";
-        state.goalBannerTimer = 1.6;
+    // Right goal area
+    const rightGoalX = WIDTH - RINK_MARGIN - 58;
+    if (puck.x + puck.radius >= rightGoalX && inGoalMouth) {
+      state.playerScore += 1;
+      state.lastScorer = "GOAL SCORED!";
+      state.goalBannerTimer = 2.0;
+      state.goalAnimTimer = 1.2;
+      playGoalSound();
+
+      if (state.level === 1) {
+        state.levelComplete = true;
+        if (levelOverlay) levelOverlay.classList.remove("hidden");
+      } else {
         resetPositions(-1);
-        return;
       }
+      return;
+    }
+
+    // Right wall
+    if (puck.x + puck.radius > WIDTH - RINK_MARGIN) {
       puck.x = WIDTH - RINK_MARGIN - puck.radius;
       puck.vx = -Math.abs(puck.vx) * 0.9;
     }
@@ -329,9 +384,14 @@
     if (state.goalBannerTimer > 0) {
       state.goalBannerTimer = Math.max(0, state.goalBannerTimer - dt);
     }
+    if (state.goalAnimTimer > 0) {
+      state.goalAnimTimer = Math.max(0, state.goalAnimTimer - dt);
+    }
     if (state.collisionTimer > 0) {
       state.collisionTimer = Math.max(0, state.collisionTimer - dt);
     }
+
+    if (state.levelComplete) return;
 
     updatePlayer(dt);
     updateAI(dt);
@@ -463,6 +523,23 @@
 
     ctx.fillRect(rightGoalX, GOAL_TOP, netDepth, GOAL_WIDTH);
     ctx.strokeRect(rightGoalX, GOAL_TOP, netDepth, GOAL_WIDTH);
+
+    // Right goal posts
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.arc(rightGoalX, GOAL_TOP, 5, 0, Math.PI * 2);
+    ctx.arc(rightGoalX, GOAL_BOTTOM, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Goal-scoring celebration ring animation
+    if (state.goalAnimTimer > 0) {
+      const progress = 1 - state.goalAnimTimer / 1.2;
+      ctx.beginPath();
+      ctx.arc(rightGoalX, HEIGHT / 2, 30 + progress * 90, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(250, 204, 21, ${1 - progress})`;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+    }
 
     ctx.restore();
 
