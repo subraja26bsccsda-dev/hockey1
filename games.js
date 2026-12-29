@@ -157,6 +157,25 @@
       accent: "#fef08a",
       label: "Defender #88",
     },
+    {
+      x: 695,
+      y: 300,
+      radius: 23,
+      speed: 245,
+      dir: 1,
+      axis: "circle",
+      centerX: 600,
+      centerY: 300,
+      orbitRadius: 95,
+      angle: 0,
+      angularSpeed: 2.2,
+      turnTimer: 2.5,
+      minLevel: 4,
+      color: "#0284c7",
+      stroke: "#0c4a6e",
+      accent: "#bae6fd",
+      label: "Defender #99",
+    },
   ];
 
   function getActiveDefenders() {
@@ -557,7 +576,19 @@
       defender.turnTimer -= dt;
       if (defender.turnTimer <= 0) {
         defender.turnTimer = 1.8 + Math.random() * 1.4;
-        if (defender.axis === "diag") {
+        if (defender.axis === "circle") {
+        defender.angle += defender.angularSpeed * speedMultiplier * defender.dir * dt;
+        defender.x = clamp(
+          defender.centerX + Math.cos(defender.angle) * defender.orbitRadius,
+          RINK_MARGIN + defender.radius,
+          WIDTH - RINK_MARGIN - defender.radius
+        );
+        defender.y = clamp(
+          defender.centerY + Math.sin(defender.angle) * defender.orbitRadius,
+          RINK_MARGIN + defender.radius,
+          HEIGHT - RINK_MARGIN - defender.radius
+        );
+      } else if (defender.axis === "diag") {
           if (Math.random() < 0.5) defender.vxDir *= -1;
           else defender.vyDir *= -1;
         } else {
@@ -565,7 +596,19 @@
         }
       }
 
-      if (defender.axis === "diag") {
+      if (defender.axis === "circle") {
+        defender.angle += defender.angularSpeed * speedMultiplier * defender.dir * dt;
+        defender.x = clamp(
+          defender.centerX + Math.cos(defender.angle) * defender.orbitRadius,
+          RINK_MARGIN + defender.radius,
+          WIDTH - RINK_MARGIN - defender.radius
+        );
+        defender.y = clamp(
+          defender.centerY + Math.sin(defender.angle) * defender.orbitRadius,
+          RINK_MARGIN + defender.radius,
+          HEIGHT - RINK_MARGIN - defender.radius
+        );
+      } else if (defender.axis === "diag") {
         const minX = Math.max(RINK_MARGIN + defender.radius, defender.minRange);
         const maxX = Math.min(WIDTH - RINK_MARGIN - defender.radius, defender.maxRange);
         const minY = Math.max(RINK_MARGIN + defender.radius, defender.minY);
