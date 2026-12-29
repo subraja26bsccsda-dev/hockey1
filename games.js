@@ -60,6 +60,9 @@
       radius: 24,
       speed: 140,
       dir: 1,
+      axis: "x",
+      minRange: 240,
+      maxRange: 520,
       color: "#ea580c",
       stroke: "#9a3412",
       accent: "#fed7aa",
@@ -69,8 +72,11 @@
       x: 540,
       y: 300,
       radius: 26,
-      speed: 210,
+      speed: 190,
       dir: -1,
+      axis: "y",
+      minRange: 90,
+      maxRange: 510,
       color: "#7c3aed",
       stroke: "#4c1d95",
       accent: "#ddd6fe",
@@ -80,8 +86,11 @@
       x: 720,
       y: 430,
       radius: 24,
-      speed: 280,
+      speed: 250,
       dir: 1,
+      axis: "y",
+      minRange: 180,
+      maxRange: 540,
       color: "#0d9488",
       stroke: "#115e59",
       accent: "#99f6e4",
@@ -390,16 +399,19 @@
     if (state.level < 2) return;
 
     for (const defender of defenders) {
-      defender.x += defender.speed * defender.dir * dt;
+      const rinkMin = RINK_MARGIN + defender.radius;
+      const rinkMax =
+        (defender.axis === "x" ? WIDTH : HEIGHT) - RINK_MARGIN - defender.radius;
+      const minBound = Math.max(rinkMin, defender.minRange);
+      const maxBound = Math.min(rinkMax, defender.maxRange);
 
-      const minX = RINK_MARGIN + defender.radius;
-      const maxX = WIDTH - RINK_MARGIN - defender.radius;
+      defender[defender.axis] += defender.speed * defender.dir * dt;
 
-      if (defender.x <= minX) {
-        defender.x = minX;
+      if (defender[defender.axis] <= minBound) {
+        defender[defender.axis] = minBound;
         defender.dir = 1;
-      } else if (defender.x >= maxX) {
-        defender.x = maxX;
+      } else if (defender[defender.axis] >= maxBound) {
+        defender[defender.axis] = maxBound;
         defender.dir = -1;
       }
     }
