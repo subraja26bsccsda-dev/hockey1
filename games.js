@@ -3,6 +3,9 @@
 
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
+  const mainMenuOverlay = document.getElementById("mainMenuOverlay");
+  const startGameBtn = document.getElementById("startGameBtn");
+  const levelButtons = document.querySelectorAll(".level-btn");
   const levelOverlay = document.getElementById("levelCompleteOverlay");
   const overlayTitle = document.getElementById("overlayTitle");
   const overlayMessage = document.getElementById("overlayMessage");
@@ -30,7 +33,7 @@
     aiScore: 0,
     goalBannerTimer: 0,
     goalAnimTimer: 0,
-    levelComplete: false,
+    levelComplete: true,
     gameOver: false,
     lastScorer: "",
     collisionMessage: "",
@@ -305,15 +308,44 @@
     });
   }
 
+  function startAtLevel(targetLevel) {
+    state.level = targetLevel;
+    state.lives = 3;
+    state.timeLeft = targetLevel >= 4 ? 45 : 60;
+    state.playerScore = 0;
+    state.goals = 0;
+    state.collisions = 0;
+    state.pointsPopupTimer = 0;
+    state.aiScore = 0;
+    state.goalBannerTimer = 0;
+    state.goalAnimTimer = 0;
+    state.levelComplete = false;
+    state.gameOver = false;
+    state.elapsedTime = 0;
+    state.lastScorer = "";
+    if (mainMenuOverlay) mainMenuOverlay.classList.add("hidden");
+    if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
+    if (levelOverlay) levelOverlay.classList.add("hidden");
+    resetPositions(1);
+  }
+
+  if (startGameBtn) {
+    startGameBtn.addEventListener("click", () => startAtLevel(1));
+  }
+
+  levelButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const lvl = Number(btn.dataset.level) || 1;
+      startAtLevel(lvl);
+    });
+  });
+
   if (mainMenuBtn) {
     mainMenuBtn.addEventListener("click", () => {
       resetGame();
       state.levelComplete = true;
-      if (overlayTitle) overlayTitle.textContent = "HOCKEY RUSH";
-      if (overlayMessage) overlayMessage.textContent = "Use WASD / Arrow Keys to reach the goal!";
-      if (nextLevelBtn) nextLevelBtn.textContent = "Start Game";
-      mainMenuBtn.classList.add("hidden");
-      if (levelOverlay) levelOverlay.classList.remove("hidden");
+      if (levelOverlay) levelOverlay.classList.add("hidden");
+      if (mainMenuOverlay) mainMenuOverlay.classList.remove("hidden");
     });
   }
 

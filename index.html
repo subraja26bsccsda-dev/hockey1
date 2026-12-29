@@ -14,6 +14,26 @@
     </header>
     <div class="canvas-wrapper">
       <canvas id="gameCanvas" width="1000" height="600"></canvas>
+      <div id="mainMenuOverlay" class="level-overlay">
+        <div class="menu-card">
+          <h2>HOCKEY RUSH</h2>
+          <p class="menu-subtitle">Dodge defenders, beat the clock, and score!</p>
+          <button id="startGameBtn" class="primary-btn" type="button">Start Game</button>
+          <div class="level-select">
+            <span class="section-label">Select Level</span>
+            <div class="level-select-grid">
+              <button class="level-btn" data-level="1" type="button">Level 1</button>
+              <button class="level-btn" data-level="2" type="button">Level 2</button>
+              <button class="level-btn" data-level="3" type="button">Level 3</button>
+              <button class="level-btn" data-level="4" type="button">Championship</button>
+            </div>
+          </div>
+          <div class="controls-box">
+            <strong>Controls</strong>
+            <p>Move: <span>WASD</span> or <span>Arrow Keys</span> &bull; Dash: <span>Space</span> &bull; Reset: <span>R</span></p>
+          </div>
+        </div>
+      </div>
       <div id="levelCompleteOverlay" class="level-overlay hidden">
         <h2 id="overlayTitle">GOAL SCORED!</h2>
         <p id="overlayMessage">Level 1 Complete!</p>
