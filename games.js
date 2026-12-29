@@ -4,6 +4,8 @@
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
   const levelOverlay = document.getElementById("levelCompleteOverlay");
+  const overlayTitle = document.getElementById("overlayTitle");
+  const overlayMessage = document.getElementById("overlayMessage");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
 
   const WIDTH = canvas.width;   // 1000
@@ -18,11 +20,13 @@
 
   const state = {
     level: 1,
+    lives: 3,
     playerScore: 0,
     aiScore: 0,
     goalBannerTimer: 0,
     goalAnimTimer: 0,
     levelComplete: false,
+    gameOver: false,
     lastScorer: "",
     collisionMessage: "",
     collisionTimer: 0,
@@ -158,11 +162,13 @@
 
   function resetGame() {
     state.level = 1;
+    state.lives = 3;
     state.playerScore = 0;
     state.aiScore = 0;
     state.goalBannerTimer = 0;
     state.goalAnimTimer = 0;
     state.levelComplete = false;
+    state.gameOver = false;
     state.lastScorer = "";
     if (levelOverlay) levelOverlay.classList.add("hidden");
     resetPositions(Math.random() < 0.5 ? 1 : -1);
@@ -170,7 +176,13 @@
 
   if (nextLevelBtn) {
     nextLevelBtn.addEventListener("click", () => {
-      state.level += 1;
+      if (state.gameOver) {
+        state.lives = 3;
+        state.gameOver = false;
+      } else {
+        state.level += 1;
+        state.lives = 3;
+      }
       state.levelComplete = false;
       state.goalBannerTimer = 0;
       state.goalAnimTimer = 0;
@@ -283,22 +295,28 @@
       const dist = Math.hypot(dx, dy);
       const minDist = puck.radius + defender.radius;
 
-      if (dist > 0 && dist < minDist) {
-        const nx = dx / dist;
-        const ny = dy / dist;
-        const overlap = minDist - dist;
+      if (dist < minDist) {
+        state.lives = Math.max(0, state.lives - 1);
+        state.collisionMessage = `Collision! ${defender.label} — Lives left: ${state.lives}`;
+        state.collisionTimer = 1.5;
 
-        puck.x += nx * overlap;
-        puck.y += ny * overlap;
+        // Reset puck to the left side after collision
+        puck.x = 160;
+        puck.y = HEIGHT / 2;
+        puckPosition.x = puck.x;
+        puckPosition.y = puck.y;
+        puck.vx = 0;
+        puck.vy = 0;
 
-        const dot = puck.vx * nx + puck.vy * ny;
-        if (dot < 0) {
-          puck.vx -= 1.85 * dot * nx;
-          puck.vy -= 1.85 * dot * ny;
+        if (state.lives <= 0) {
+          state.gameOver = true;
+          state.levelComplete = true;
+          if (overlayTitle) overlayTitle.textContent = "LEVEL ENDED";
+          if (overlayMessage) overlayMessage.textContent = "All lives lost!";
+          if (nextLevelBtn) nextLevelBtn.textContent = "Retry Level";
+          if (levelOverlay) levelOverlay.classList.remove("hidden");
         }
-
-        state.collisionMessage = `Collision! Puck hit ${defender.label}`;
-        state.collisionTimer = 1.2;
+        return;
       }
     }
   }
@@ -377,6 +395,9 @@
 
       if (state.level === 1) {
         state.levelComplete = true;
+        if (overlayTitle) overlayTitle.textContent = "GOAL SCORED!";
+        if (overlayMessage) overlayMessage.textContent = "Level 1 Complete!";
+        if (nextLevelBtn) nextLevelBtn.textContent = "Proceed to Level 2";
         if (levelOverlay) levelOverlay.classList.remove("hidden");
       } else {
         resetPositions(-1);
@@ -671,6 +692,16 @@
 
     ctx.fillStyle = "#991b1b";
     ctx.fillText(`${state.aiScore} RED`, WIDTH * 0.62, 26);
+
+    // Remaining lives display
+    ctx.font = "bold 20px 'Segoe UI', sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#dc2626";
+    ctx.fillText(`Lives: ${"❤ ".repeat(state.lives).trim() || "0"}`, 32, 28);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#1e293b";
+    ctx.fillText(`Level ${state.level}`, WIDTH - 32, 28);
 
     if (state.goalBannerTimer > 0) {
       ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
