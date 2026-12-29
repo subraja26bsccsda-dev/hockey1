@@ -7,6 +7,7 @@
   const overlayTitle = document.getElementById("overlayTitle");
   const overlayMessage = document.getElementById("overlayMessage");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const mainMenuBtn = document.getElementById("mainMenuBtn");
 
   const WIDTH = canvas.width;   // 1000
   const HEIGHT = canvas.height; // 600
@@ -274,12 +275,17 @@
     state.gameOver = false;
     state.elapsedTime = 0;
     state.lastScorer = "";
+    if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
     if (levelOverlay) levelOverlay.classList.add("hidden");
     resetPositions(Math.random() < 0.5 ? 1 : -1);
   }
 
   if (nextLevelBtn) {
     nextLevelBtn.addEventListener("click", () => {
+      if (state.level >= 4 && !state.gameOver) {
+        resetGame();
+        return;
+      }
       if (state.gameOver) {
         state.lives = 3;
         state.timeLeft = state.level >= 4 ? 45 : 60;
@@ -293,8 +299,21 @@
       state.goalBannerTimer = 0;
       state.goalAnimTimer = 0;
       state.elapsedTime = 0;
+      if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
       if (levelOverlay) levelOverlay.classList.add("hidden");
       resetPositions(1);
+    });
+  }
+
+  if (mainMenuBtn) {
+    mainMenuBtn.addEventListener("click", () => {
+      resetGame();
+      state.levelComplete = true;
+      if (overlayTitle) overlayTitle.textContent = "HOCKEY RUSH";
+      if (overlayMessage) overlayMessage.textContent = "Use WASD / Arrow Keys to reach the goal!";
+      if (nextLevelBtn) nextLevelBtn.textContent = "Start Game";
+      mainMenuBtn.classList.add("hidden");
+      if (levelOverlay) levelOverlay.classList.remove("hidden");
     });
   }
 
@@ -531,36 +550,49 @@
     // Right goal area
     const rightGoalX = WIDTH - RINK_MARGIN - 58;
     if (puck.x + puck.radius >= rightGoalX && inGoalMouth) {
-      state.playerScore += 100;
+      const lifeBonus = state.lives * 25;
+      const timeBonus = state.level >= 3 ? Math.ceil(state.timeLeft) * 2 : 0;
+      const goalPoints = 100 + lifeBonus + timeBonus;
+
+      state.playerScore += goalPoints;
       state.goals += 1;
       state.pointsPopupTimer = 1.6;
-      state.lastScorer = "GOAL SCORED! +100";
+      state.lastScorer = `GOAL SCORED! +${goalPoints}`;
       state.goalBannerTimer = 2.0;
       state.goalAnimTimer = 1.2;
       playGoalSound();
 
       state.levelComplete = true;
-      if (overlayTitle) overlayTitle.textContent = "GOAL SCORED!";
       if (state.level === 1) {
+        if (overlayTitle) overlayTitle.textContent = "GOAL SCORED!";
         if (overlayMessage) {
-          overlayMessage.textContent = `Level 1 Complete! Score: ${state.playerScore}`;
+          overlayMessage.textContent = `Level 1 Complete! (+${goalPoints} pts) Total Score: ${state.playerScore}`;
         }
         if (nextLevelBtn) nextLevelBtn.textContent = "Proceed to Level 2";
+        if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
       } else if (state.level === 2) {
+        if (overlayTitle) overlayTitle.textContent = "GOAL SCORED!";
         if (overlayMessage) {
-          overlayMessage.textContent = `Level 2 Complete! Level 3 Unlocked! Score: ${state.playerScore}`;
+          overlayMessage.textContent = `Level 2 Complete! Level 3 Unlocked! Total Score: ${state.playerScore}`;
         }
         if (nextLevelBtn) nextLevelBtn.textContent = "Proceed to Level 3";
+        if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
       } else if (state.level === 3) {
+        if (overlayTitle) overlayTitle.textContent = "GOAL SCORED!";
         if (overlayMessage) {
-          overlayMessage.textContent = `Level 3 Complete! Championship Rush Unlocked! Score: ${state.playerScore}`;
+          overlayMessage.textContent = `Level 3 Complete! Championship Rush Unlocked! Total Score: ${state.playerScore}`;
         }
         if (nextLevelBtn) nextLevelBtn.textContent = "Enter Championship Rush";
+        if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
       } else {
+        const rating =
+          state.collisions === 0 ? "MVP" : state.collisions <= 2 ? "Pro" : "Finisher";
+        if (overlayTitle) overlayTitle.textContent = "CHAMPIONSHIP VICTORY!";
         if (overlayMessage) {
-          overlayMessage.textContent = `Championship Rush Goal! Score: ${state.playerScore}`;
+          overlayMessage.textContent = `Final Score: ${state.playerScore} | Goals: ${state.goals} | Collisions: ${state.collisions} | Rank: ${rating}`;
         }
-        if (nextLevelBtn) nextLevelBtn.textContent = "Continue Championship Rush";
+        if (nextLevelBtn) nextLevelBtn.textContent = "Play Again";
+        if (mainMenuBtn) mainMenuBtn.classList.remove("hidden");
       }
       if (levelOverlay) levelOverlay.classList.remove("hidden");
       return;

@@ -75,8 +75,14 @@ body {
   color: #e2e8f0;
 }
 
-#nextLevelBtn {
+.overlay-actions {
+  display: flex;
+  gap: 12px;
   margin-top: 8px;
+}
+
+#nextLevelBtn,
+#mainMenuBtn {
   padding: 12px 26px;
   font-size: 1rem;
   font-weight: 700;
@@ -88,9 +94,22 @@ body {
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
+#mainMenuBtn {
+  background: #e2e8f0;
+}
+
 #nextLevelBtn:hover {
   background: #7dd3fc;
   transform: translateY(-2px);
+}
+
+#mainMenuBtn:hover {
+  background: #cbd5e1;
+  transform: translateY(-2px);
+}
+
+.hidden {
+  display: none !important;
 }
 
 #gameCanvas {
