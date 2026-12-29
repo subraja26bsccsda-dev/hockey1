@@ -3,6 +3,8 @@
 
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
+  const pauseBtn = document.getElementById("pauseBtn");
+  const restartBtn = document.getElementById("restartBtn");
   const soundToggleBtn = document.getElementById("soundToggleBtn");
   const mainMenuOverlay = document.getElementById("mainMenuOverlay");
   const startGameBtn = document.getElementById("startGameBtn");
@@ -36,6 +38,7 @@
     goalBannerTimer: 0,
     goalAnimTimer: 0,
     levelComplete: true,
+    paused: false,
     gameOver: false,
     lastScorer: "",
     collisionMessage: "",
@@ -131,6 +134,22 @@
         size: 3 + Math.random() * 4,
       });
     }
+  }
+
+  if (pauseBtn) {
+    pauseBtn.addEventListener("click", () => {
+      if (state.levelComplete) return;
+      state.paused = !state.paused;
+      pauseBtn.textContent = state.paused ? "Resume" : "Pause";
+    });
+  }
+
+  if (restartBtn) {
+    restartBtn.addEventListener("click", () => {
+      state.paused = false;
+      if (pauseBtn) pauseBtn.textContent = "Pause";
+      startAtLevel(state.level);
+    });
   }
 
   if (soundToggleBtn) {
@@ -378,7 +397,9 @@
     state.goalBannerTimer = 0;
     state.goalAnimTimer = 0;
     state.levelComplete = false;
+    state.paused = false;
     state.gameOver = false;
+    if (pauseBtn) pauseBtn.textContent = "Pause";
     state.elapsedTime = 0;
     state.lastScorer = "";
     if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
@@ -441,7 +462,9 @@
     state.goalBannerTimer = 0;
     state.goalAnimTimer = 0;
     state.levelComplete = false;
+    state.paused = false;
     state.gameOver = false;
+    if (pauseBtn) pauseBtn.textContent = "Pause";
     state.elapsedTime = 0;
     state.lastScorer = "";
     if (mainMenuOverlay) mainMenuOverlay.classList.add("hidden");
@@ -893,6 +916,16 @@
   }
 
   function update(dt) {
+    if (state.paused) {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      ctx.fillRect(WIDTH / 2 - 130, HEIGHT / 2 - 34, 260, 68);
+      ctx.font = "bold 32px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText("PAUSED", WIDTH / 2, HEIGHT / 2);
+    }
+
     if (state.goalBannerTimer > 0) {
       state.goalBannerTimer = Math.max(0, state.goalBannerTimer - dt);
     }
@@ -916,7 +949,7 @@
       state.collisionTimer = Math.max(0, state.collisionTimer - dt);
     }
 
-    if (state.levelComplete) return;
+    if (state.levelComplete || state.paused) return;
 
     state.elapsedTime += dt;
 
@@ -1252,6 +1285,16 @@
       ctx.fillStyle = "#16a34a";
       ctx.fillText("+100 PTS!", WIDTH - 120, HEIGHT / 2 - 40 - progress * 45);
       ctx.restore();
+    }
+
+    if (state.paused) {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      ctx.fillRect(WIDTH / 2 - 130, HEIGHT / 2 - 34, 260, 68);
+      ctx.font = "bold 32px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText("PAUSED", WIDTH / 2, HEIGHT / 2);
     }
 
     if (state.goalBannerTimer > 0) {
