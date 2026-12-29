@@ -163,6 +163,14 @@
     return defenders.filter((d) => state.level >= d.minLevel);
   }
 
+  const obstacles = [
+    { x: 290, y: 220, radius: 18 },
+    { x: 290, y: 380, radius: 18 },
+    { x: 600, y: 150, radius: 20 },
+    { x: 600, y: 450, radius: 20 },
+    { x: 790, y: 300, radius: 16 },
+  ];
+
   const player = {
     x: 200,
     y: HEIGHT / 2,
@@ -398,6 +406,32 @@
     }
   }
 
+  function checkObstacleCollisions() {
+    if (state.level < 4) return;
+
+    for (const obs of obstacles) {
+      const dx = puck.x - obs.x;
+      const dy = puck.y - obs.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = puck.radius + obs.radius;
+
+      if (dist > 0 && dist < minDist) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = minDist - dist;
+
+        puck.x += nx * overlap;
+        puck.y += ny * overlap;
+
+        const dot = puck.vx * nx + puck.vy * ny;
+        if (dot < 0) {
+          puck.vx -= 1.85 * dot * nx;
+          puck.vy -= 1.85 * dot * ny;
+        }
+      }
+    }
+  }
+
   function updatePuck(dt) {
     let moveX = 0;
     let moveY = 0;
@@ -510,6 +544,7 @@
 
     resolvePaddleCollision(player);
     resolvePaddleCollision(ai);
+    checkObstacleCollisions();
     checkDefenderCollisions(prevX, prevY);
   }
 
@@ -664,9 +699,17 @@
     // Center faceoff circle & dot
     ctx.beginPath();
     ctx.arc(WIDTH / 2, HEIGHT / 2, 74, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(37, 99, 235, 0.8)";
+    ctx.strokeStyle = state.level >= 4 ? "rgba(202, 138, 4, 0.85)" : "rgba(37, 99, 235, 0.8)";
     ctx.lineWidth = 3;
     ctx.stroke();
+
+    if (state.level >= 4) {
+      ctx.font = "bold 18px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "rgba(180, 83, 9, 0.24)";
+      ctx.fillText("CHAMPIONSHIP RUSH", WIDTH / 2, HEIGHT / 2 - 46);
+    }
 
     ctx.beginPath();
     ctx.arc(WIDTH / 2, HEIGHT / 2, 7, 0, Math.PI * 2);
@@ -760,9 +803,36 @@
     // Rink boards border
     ctx.beginPath();
     ctx.roundRect(rinkX, rinkY, rinkW, rinkH, cornerRadius);
-    ctx.strokeStyle = "#1e293b";
+    ctx.strokeStyle = state.level >= 4 ? "#b45309" : "#1e293b";
     ctx.lineWidth = 5;
     ctx.stroke();
+  }
+
+  function drawObstacles() {
+    if (state.level < 4) return;
+
+    for (const obs of obstacles) {
+      ctx.save();
+      ctx.shadowColor = "rgba(15, 23, 42, 0.35)";
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+
+      ctx.beginPath();
+      ctx.arc(obs.x, obs.y, obs.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "#334155";
+      ctx.fill();
+
+      ctx.shadowColor = "transparent";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#f59e0b";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(obs.x, obs.y, obs.radius * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   function drawPaddle(paddle) {
@@ -900,6 +970,7 @@
 
   function render() {
     drawRink();
+    drawObstacles();
     drawDefenders();
     drawPaddle(player);
     drawPaddle(ai);
