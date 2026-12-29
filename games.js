@@ -30,6 +30,7 @@
     lastScorer: "",
     collisionMessage: "",
     collisionTimer: 0,
+    elapsedTime: 0,
     lastTime: 0,
   };
 
@@ -169,6 +170,7 @@
     state.goalAnimTimer = 0;
     state.levelComplete = false;
     state.gameOver = false;
+    state.elapsedTime = 0;
     state.lastScorer = "";
     if (levelOverlay) levelOverlay.classList.add("hidden");
     resetPositions(Math.random() < 0.5 ? 1 : -1);
@@ -186,6 +188,7 @@
       state.levelComplete = false;
       state.goalBannerTimer = 0;
       state.goalAnimTimer = 0;
+      state.elapsedTime = 0;
       if (levelOverlay) levelOverlay.classList.add("hidden");
       resetPositions(1);
     });
@@ -288,35 +291,42 @@
     }
   }
 
-  function checkDefenderCollisions() {
-    for (const defender of defenders) {
-      const dx = puck.x - defender.x;
-      const dy = puck.y - defender.y;
-      const dist = Math.hypot(dx, dy);
-      const minDist = puck.radius + defender.radius;
+  function checkDefenderCollisions(prevX = puck.x, prevY = puck.y) {
+    const steps = 4;
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      const sampleX = prevX + (puck.x - prevX) * t;
+      const sampleY = prevY + (puck.y - prevY) * t;
 
-      if (dist < minDist) {
-        state.lives = Math.max(0, state.lives - 1);
-        state.collisionMessage = `Collision! ${defender.label} — Lives left: ${state.lives}`;
-        state.collisionTimer = 1.5;
+      for (const defender of defenders) {
+        const dx = sampleX - defender.x;
+        const dy = sampleY - defender.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = puck.radius + defender.radius;
 
-        // Reset puck to the left side after collision
-        puck.x = 160;
-        puck.y = HEIGHT / 2;
-        puckPosition.x = puck.x;
-        puckPosition.y = puck.y;
-        puck.vx = 0;
-        puck.vy = 0;
+        if (dist < minDist) {
+          state.lives = Math.max(0, state.lives - 1);
+          state.collisionMessage = `Collision! ${defender.label} — Lives left: ${state.lives}`;
+          state.collisionTimer = 1.5;
 
-        if (state.lives <= 0) {
-          state.gameOver = true;
-          state.levelComplete = true;
-          if (overlayTitle) overlayTitle.textContent = "LEVEL ENDED";
-          if (overlayMessage) overlayMessage.textContent = "All lives lost!";
-          if (nextLevelBtn) nextLevelBtn.textContent = "Retry Level";
-          if (levelOverlay) levelOverlay.classList.remove("hidden");
+          // Reset puck to the left side after collision
+          puck.x = 160;
+          puck.y = HEIGHT / 2;
+          puckPosition.x = puck.x;
+          puckPosition.y = puck.y;
+          puck.vx = 0;
+          puck.vy = 0;
+
+          if (state.lives <= 0) {
+            state.gameOver = true;
+            state.levelComplete = true;
+            if (overlayTitle) overlayTitle.textContent = "LEVEL ENDED";
+            if (overlayMessage) overlayMessage.textContent = "All lives lost!";
+            if (nextLevelBtn) nextLevelBtn.textContent = "Retry Level";
+            if (levelOverlay) levelOverlay.classList.remove("hidden");
+          }
+          return;
         }
-        return;
       }
     }
   }
@@ -343,6 +353,9 @@
       puck.vx += (targetVx - puck.vx) * blend;
       puck.vy += (targetVy - puck.vy) * blend;
     }
+
+    const prevX = puck.x;
+    const prevY = puck.y;
 
     puck.x += puck.vx * dt;
     puck.y += puck.vy * dt;
@@ -413,11 +426,13 @@
 
     resolvePaddleCollision(player);
     resolvePaddleCollision(ai);
-    checkDefenderCollisions();
+    checkDefenderCollisions(prevX, prevY);
   }
 
   function updateDefenders(dt) {
     if (state.level < 2) return;
+
+    const speedMultiplier = 1 + Math.min(0.65, state.elapsedTime * 0.015);
 
     for (const defender of defenders) {
       const rinkMin = RINK_MARGIN + defender.radius;
@@ -426,7 +441,7 @@
       const minBound = Math.max(rinkMin, defender.minRange);
       const maxBound = Math.min(rinkMax, defender.maxRange);
 
-      defender[defender.axis] += defender.speed * defender.dir * dt;
+      defender[defender.axis] += defender.speed * speedMultiplier * defender.dir * dt;
 
       if (defender[defender.axis] <= minBound) {
         defender[defender.axis] = minBound;
@@ -450,6 +465,8 @@
     }
 
     if (state.levelComplete) return;
+
+    state.elapsedTime += dt;
 
     updatePlayer(dt);
     updateAI(dt);
