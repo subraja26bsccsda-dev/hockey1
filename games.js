@@ -61,20 +61,21 @@
   const defenders = [
     {
       x: 360,
-      y: 170,
+      y: 135,
       radius: 24,
       speed: 140,
       dir: 1,
       axis: "x",
-      minRange: 240,
-      maxRange: 520,
+      minRange: 250,
+      maxRange: 470,
+      minLevel: 1,
       color: "#ea580c",
       stroke: "#9a3412",
       accent: "#fed7aa",
       label: "Defender #4",
     },
     {
-      x: 540,
+      x: 520,
       y: 300,
       radius: 26,
       speed: 190,
@@ -82,26 +83,62 @@
       axis: "y",
       minRange: 90,
       maxRange: 510,
+      minLevel: 1,
       color: "#7c3aed",
       stroke: "#4c1d95",
       accent: "#ddd6fe",
       label: "Defender #19",
     },
     {
-      x: 720,
+      x: 680,
       y: 430,
       radius: 24,
       speed: 250,
       dir: 1,
       axis: "y",
-      minRange: 180,
-      maxRange: 540,
+      minRange: 170,
+      maxRange: 530,
+      minLevel: 1,
       color: "#0d9488",
       stroke: "#115e59",
       accent: "#99f6e4",
       label: "Defender #77",
     },
+    {
+      x: 360,
+      y: 465,
+      radius: 24,
+      speed: 175,
+      dir: -1,
+      axis: "x",
+      minRange: 250,
+      maxRange: 470,
+      minLevel: 3,
+      color: "#db2777",
+      stroke: "#831843",
+      accent: "#fbcfe8",
+      label: "Defender #23",
+    },
+    {
+      x: 830,
+      y: 300,
+      radius: 25,
+      speed: 225,
+      dir: 1,
+      axis: "y",
+      minRange: 130,
+      maxRange: 470,
+      minLevel: 3,
+      color: "#ca8a04",
+      stroke: "#713f12",
+      accent: "#fef08a",
+      label: "Defender #88",
+    },
   ];
+
+  function getActiveDefenders() {
+    return defenders.filter((d) => state.level >= d.minLevel);
+  }
 
   const player = {
     x: 200,
@@ -298,7 +335,7 @@
       const sampleX = prevX + (puck.x - prevX) * t;
       const sampleY = prevY + (puck.y - prevY) * t;
 
-      for (const defender of defenders) {
+      for (const defender of getActiveDefenders()) {
         const dx = sampleX - defender.x;
         const dy = sampleY - defender.y;
         const dist = Math.hypot(dx, dy);
@@ -444,7 +481,7 @@
 
     const speedMultiplier = 1 + Math.min(0.65, state.elapsedTime * 0.015);
 
-    for (const defender of defenders) {
+    for (const defender of getActiveDefenders()) {
       const rinkMin = RINK_MARGIN + defender.radius;
       const rinkMax =
         (defender.axis === "x" ? WIDTH : HEIGHT) - RINK_MARGIN - defender.radius;
@@ -654,7 +691,7 @@
   }
 
   function drawDefenders() {
-    for (const defender of defenders) {
+    for (const defender of getActiveDefenders()) {
       ctx.beginPath();
       ctx.arc(defender.x, defender.y, defender.radius, 0, Math.PI * 2);
       ctx.fillStyle = defender.color;
