@@ -183,11 +183,22 @@
   }
 
   const obstacles = [
-    { x: 290, y: 220, radius: 18 },
-    { x: 290, y: 380, radius: 18 },
-    { x: 600, y: 150, radius: 20 },
-    { x: 600, y: 450, radius: 20 },
-    { x: 790, y: 300, radius: 16 },
+    { x: 290, y: 220, radius: 18, axis: "y", speed: 120, dir: 1, minRange: 90, maxRange: 270 },
+    { x: 290, y: 380, radius: 18, axis: "y", speed: 120, dir: -1, minRange: 330, maxRange: 510 },
+    { x: 600, y: 150, radius: 20, axis: "x", speed: 145, dir: 1, minRange: 440, maxRange: 720 },
+    { x: 600, y: 450, radius: 20, axis: "x", speed: 145, dir: -1, minRange: 440, maxRange: 720 },
+    {
+      x: 790,
+      y: 300,
+      radius: 16,
+      axis: "circle",
+      centerX: 790,
+      centerY: 300,
+      orbitRadius: 48,
+      angle: 0,
+      angularSpeed: 2.0,
+      dir: 1,
+    },
   ];
 
   const player = {
@@ -271,12 +282,12 @@
     nextLevelBtn.addEventListener("click", () => {
       if (state.gameOver) {
         state.lives = 3;
-        state.timeLeft = 60;
+        state.timeLeft = state.level >= 4 ? 45 : 60;
         state.gameOver = false;
       } else {
         state.level += 1;
         state.lives = 3;
-        state.timeLeft = 60;
+        state.timeLeft = state.level >= 4 ? 45 : 60;
       }
       state.levelComplete = false;
       state.goalBannerTimer = 0;
@@ -653,6 +664,29 @@
     }
   }
 
+  function updateObstacles(dt) {
+    if (state.level < 4) return;
+
+    const speedMultiplier = 1 + Math.min(0.65, state.elapsedTime * 0.015);
+
+    for (const obs of obstacles) {
+      if (obs.axis === "circle") {
+        obs.angle += obs.angularSpeed * speedMultiplier * obs.dir * dt;
+        obs.x = obs.centerX + Math.cos(obs.angle) * obs.orbitRadius;
+        obs.y = obs.centerY + Math.sin(obs.angle) * obs.orbitRadius;
+      } else {
+        obs[obs.axis] += obs.speed * speedMultiplier * obs.dir * dt;
+        if (obs[obs.axis] <= obs.minRange) {
+          obs[obs.axis] = obs.minRange;
+          obs.dir = 1;
+        } else if (obs[obs.axis] >= obs.maxRange) {
+          obs[obs.axis] = obs.maxRange;
+          obs.dir = -1;
+        }
+      }
+    }
+  }
+
   function update(dt) {
     if (state.goalBannerTimer > 0) {
       state.goalBannerTimer = Math.max(0, state.goalBannerTimer - dt);
@@ -671,13 +705,18 @@
 
     state.elapsedTime += dt;
 
-    if (state.level === 3) {
+    if (state.level >= 3) {
       state.timeLeft = Math.max(0, state.timeLeft - dt);
       if (state.timeLeft <= 0) {
         state.gameOver = true;
         state.levelComplete = true;
         if (overlayTitle) overlayTitle.textContent = "TIME UP!";
-        if (overlayMessage) overlayMessage.textContent = "60 seconds elapsed in Level 3!";
+        if (overlayMessage) {
+          overlayMessage.textContent =
+            state.level >= 4
+              ? "45 seconds elapsed in Championship Rush!"
+              : "60 seconds elapsed in Level 3!";
+        }
         if (nextLevelBtn) nextLevelBtn.textContent = "Restart Level";
         if (levelOverlay) levelOverlay.classList.remove("hidden");
         return;
@@ -686,6 +725,7 @@
 
     updatePlayer(dt);
     updateAI(dt);
+    updateObstacles(dt);
     updateDefenders(dt);
     updatePuck(dt);
   }
@@ -973,7 +1013,7 @@
       28
     );
 
-    if (state.level === 3) {
+    if (state.level >= 3) {
       const secs = Math.ceil(state.timeLeft);
       ctx.textAlign = "center";
       ctx.font = "bold 22px 'Segoe UI', sans-serif";
