@@ -24,6 +24,7 @@
 
   const state = {
     level: 1,
+    unlockedLevel: 1,
     lives: 3,
     timeLeft: 60,
     playerScore: 0,
@@ -283,29 +284,46 @@
     resetPositions(Math.random() < 0.5 ? 1 : -1);
   }
 
-  if (nextLevelBtn) {
-    nextLevelBtn.addEventListener("click", () => {
-      if (state.level >= 4 && !state.gameOver) {
-        resetGame();
-        return;
-      }
-      if (state.gameOver) {
-        state.lives = 3;
-        state.timeLeft = state.level >= 4 ? 45 : 60;
-        state.gameOver = false;
-      } else {
-        state.level += 1;
-        state.lives = 3;
-        state.timeLeft = state.level >= 4 ? 45 : 60;
-      }
-      state.levelComplete = false;
-      state.goalBannerTimer = 0;
-      state.goalAnimTimer = 0;
-      state.elapsedTime = 0;
-      if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
-      if (levelOverlay) levelOverlay.classList.add("hidden");
-      resetPositions(1);
+  function updateLevelButtons() {
+    levelButtons.forEach((btn) => {
+      const lvl = Number(btn.dataset.level) || 1;
+      btn.disabled = lvl > state.unlockedLevel;
+      btn.style.opacity = btn.disabled ? "0.45" : "1";
+      btn.style.cursor = btn.disabled ? "not-allowed" : "pointer";
     });
+  }
+
+  let autoAdvanceTimer = null;
+
+  function advanceToNextLevel() {
+    if (autoAdvanceTimer) {
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+    }
+    if (state.level >= 4 && !state.gameOver) {
+      resetGame();
+      return;
+    }
+    if (state.gameOver) {
+      state.lives = 3;
+      state.timeLeft = state.level >= 4 ? 45 : 60;
+      state.gameOver = false;
+    } else {
+      state.level += 1;
+      state.lives = 3;
+      state.timeLeft = state.level >= 4 ? 45 : 60;
+    }
+    state.levelComplete = false;
+    state.goalBannerTimer = 0;
+    state.goalAnimTimer = 0;
+    state.elapsedTime = 0;
+    if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
+    if (levelOverlay) levelOverlay.classList.add("hidden");
+    resetPositions(1);
+  }
+
+  if (nextLevelBtn) {
+    nextLevelBtn.addEventListener("click", advanceToNextLevel);
   }
 
   function startAtLevel(targetLevel) {
@@ -346,8 +364,11 @@
       state.levelComplete = true;
       if (levelOverlay) levelOverlay.classList.add("hidden");
       if (mainMenuOverlay) mainMenuOverlay.classList.remove("hidden");
+      updateLevelButtons();
     });
   }
+
+  updateLevelButtons();
 
   window.addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
@@ -479,7 +500,14 @@
             if (overlayTitle) overlayTitle.textContent = "LEVEL ENDED";
             if (overlayMessage) overlayMessage.textContent = "All lives lost!";
             if (nextLevelBtn) nextLevelBtn.textContent = "Retry Level";
-            if (levelOverlay) levelOverlay.classList.remove("hidden");
+            if (state.level < 4) {
+        state.unlockedLevel = Math.max(state.unlockedLevel, state.level + 1);
+        updateLevelButtons();
+        if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = setTimeout(advanceToNextLevel, 2200);
+      }
+
+      if (levelOverlay) levelOverlay.classList.remove("hidden");
           }
           return;
         }
@@ -626,6 +654,13 @@
         if (nextLevelBtn) nextLevelBtn.textContent = "Play Again";
         if (mainMenuBtn) mainMenuBtn.classList.remove("hidden");
       }
+      if (state.level < 4) {
+        state.unlockedLevel = Math.max(state.unlockedLevel, state.level + 1);
+        updateLevelButtons();
+        if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = setTimeout(advanceToNextLevel, 2200);
+      }
+
       if (levelOverlay) levelOverlay.classList.remove("hidden");
       return;
     }
@@ -782,7 +817,14 @@
               : "60 seconds elapsed in Level 3!";
         }
         if (nextLevelBtn) nextLevelBtn.textContent = "Restart Level";
-        if (levelOverlay) levelOverlay.classList.remove("hidden");
+        if (state.level < 4) {
+        state.unlockedLevel = Math.max(state.unlockedLevel, state.level + 1);
+        updateLevelButtons();
+        if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = setTimeout(advanceToNextLevel, 2200);
+      }
+
+      if (levelOverlay) levelOverlay.classList.remove("hidden");
         return;
       }
     }
