@@ -386,6 +386,11 @@
   }
 
   function resetGame() {
+    if (autoAdvanceTimer) {
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+    }
+    goalParticles.length = 0;
     state.level = 1;
     state.lives = 3;
     state.timeLeft = 60;
@@ -451,6 +456,11 @@
   }
 
   function startAtLevel(targetLevel) {
+    if (autoAdvanceTimer) {
+      clearTimeout(autoAdvanceTimer);
+      autoAdvanceTimer = null;
+    }
+    goalParticles.length = 0;
     state.level = targetLevel;
     state.lives = 3;
     state.timeLeft = targetLevel >= 4 ? 45 : 60;
