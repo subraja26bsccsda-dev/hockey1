@@ -58,6 +58,8 @@
       x: 360,
       y: 170,
       radius: 24,
+      speed: 140,
+      dir: 1,
       color: "#ea580c",
       stroke: "#9a3412",
       accent: "#fed7aa",
@@ -67,6 +69,8 @@
       x: 540,
       y: 300,
       radius: 26,
+      speed: 210,
+      dir: -1,
       color: "#7c3aed",
       stroke: "#4c1d95",
       accent: "#ddd6fe",
@@ -76,6 +80,8 @@
       x: 720,
       y: 430,
       radius: 24,
+      speed: 280,
+      dir: 1,
       color: "#0d9488",
       stroke: "#115e59",
       accent: "#99f6e4",
@@ -380,6 +386,25 @@
     checkDefenderCollisions();
   }
 
+  function updateDefenders(dt) {
+    if (state.level < 2) return;
+
+    for (const defender of defenders) {
+      defender.x += defender.speed * defender.dir * dt;
+
+      const minX = RINK_MARGIN + defender.radius;
+      const maxX = WIDTH - RINK_MARGIN - defender.radius;
+
+      if (defender.x <= minX) {
+        defender.x = minX;
+        defender.dir = 1;
+      } else if (defender.x >= maxX) {
+        defender.x = maxX;
+        defender.dir = -1;
+      }
+    }
+  }
+
   function update(dt) {
     if (state.goalBannerTimer > 0) {
       state.goalBannerTimer = Math.max(0, state.goalBannerTimer - dt);
@@ -395,6 +420,7 @@
 
     updatePlayer(dt);
     updateAI(dt);
+    updateDefenders(dt);
     updatePuck(dt);
   }
 
