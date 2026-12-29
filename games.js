@@ -45,12 +45,18 @@
     stroke: "#7f1d1d",
   };
 
-  const puck = {
-    x: WIDTH / 2,
+  const puckPosition = {
+    x: 160,
     y: HEIGHT / 2,
+  };
+
+  const puck = {
+    x: puckPosition.x,
+    y: puckPosition.y,
     vx: 0,
     vy: 0,
-    radius: 12,
+    radius: 14,
+    speed: 320,
     friction: 0.992,
     maxSpeed: 760,
   };
@@ -66,10 +72,12 @@
     ai.vx = 0;
     ai.vy = 0;
 
-    puck.x = WIDTH / 2;
+    puck.x = 160;
     puck.y = HEIGHT / 2;
-    puck.vx = 180 * serveDirection;
-    puck.vy = (Math.random() - 0.5) * 140;
+    puckPosition.x = puck.x;
+    puckPosition.y = puck.y;
+    puck.vx = 0;
+    puck.vy = 0;
   }
 
   function resetGame() {
@@ -180,6 +188,8 @@
   function updatePuck(dt) {
     puck.x += puck.vx * dt;
     puck.y += puck.vy * dt;
+    puckPosition.x = puck.x;
+    puckPosition.y = puck.y;
 
     const frameFriction = Math.pow(puck.friction, dt * 60);
     puck.vx *= frameFriction;
@@ -396,13 +406,33 @@
   }
 
   function drawPuck() {
+    ctx.save();
+
+    // Soft drop shadow on the ice
+    ctx.shadowColor = "rgba(15, 23, 42, 0.45)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 4;
+
+    // Circular black hockey puck
     ctx.beginPath();
     ctx.arc(puck.x, puck.y, puck.radius, 0, Math.PI * 2);
-    ctx.fillStyle = "#0f172a";
+    ctx.fillStyle = "#0b0f17";
     ctx.fill();
+
+    // Crisp rim for visibility on ice
+    ctx.shadowColor = "transparent";
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "#475569";
+    ctx.strokeStyle = "#334155";
     ctx.stroke();
+
+    // Subtle smooth top highlight
+    ctx.beginPath();
+    ctx.arc(puck.x - 3, puck.y - 3, puck.radius * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.fill();
+
+    ctx.restore();
   }
 
   function drawHUD() {
