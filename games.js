@@ -102,7 +102,7 @@
       label: "Defender #19",
     },
     {
-      x: 680,
+      x: 740,
       y: 430,
       radius: 24,
       speed: 295,
@@ -110,8 +110,8 @@
       vxDir: 0,
       vyDir: 1,
       axis: "y",
-      minRange: 170,
-      maxRange: 530,
+      minRange: 150,
+      maxRange: 450,
       turnTimer: 1.9,
       minLevel: 1,
       color: "#0d9488",
@@ -140,17 +140,17 @@
       label: "Defender #23",
     },
     {
-      x: 830,
+      x: 875,
       y: 300,
       radius: 25,
-      speed: 270,
+      speed: 280,
       dir: 1,
       vxDir: 0,
       vyDir: 1,
       axis: "y",
-      minRange: 130,
-      maxRange: 470,
-      turnTimer: 2.1,
+      minRange: 190,
+      maxRange: 410,
+      turnTimer: 1.7,
       minLevel: 3,
       color: "#ca8a04",
       stroke: "#713f12",
@@ -487,11 +487,16 @@
           overlayMessage.textContent = `Level 2 Complete! Level 3 Unlocked! Score: ${state.playerScore}`;
         }
         if (nextLevelBtn) nextLevelBtn.textContent = "Proceed to Level 3";
+      } else if (state.level === 3) {
+        if (overlayMessage) {
+          overlayMessage.textContent = `Level 3 Complete! Championship Rush Unlocked! Score: ${state.playerScore}`;
+        }
+        if (nextLevelBtn) nextLevelBtn.textContent = "Enter Championship Rush";
       } else {
         if (overlayMessage) {
-          overlayMessage.textContent = `Level ${state.level} Complete! Score: ${state.playerScore}`;
+          overlayMessage.textContent = `Championship Rush Goal! Score: ${state.playerScore}`;
         }
-        if (nextLevelBtn) nextLevelBtn.textContent = `Proceed to Level ${state.level + 1}`;
+        if (nextLevelBtn) nextLevelBtn.textContent = "Continue Championship Rush";
       }
       if (levelOverlay) levelOverlay.classList.remove("hidden");
       return;
@@ -849,7 +854,11 @@
 
     ctx.textAlign = "right";
     ctx.fillStyle = "#1e293b";
-    ctx.fillText(`Level ${state.level}`, WIDTH - 32, 28);
+    ctx.fillText(
+      state.level >= 4 ? "Championship Rush" : `Level ${state.level}`,
+      WIDTH - 32,
+      28
+    );
 
     if (state.level === 3) {
       const secs = Math.ceil(state.timeLeft);
