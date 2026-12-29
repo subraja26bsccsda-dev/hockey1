@@ -244,58 +244,139 @@
   }
 
   function drawRink() {
-    // Ice surface
-    ctx.fillStyle = "#e6f2fa";
+    const rinkX = RINK_MARGIN;
+    const rinkY = RINK_MARGIN;
+    const rinkW = WIDTH - RINK_MARGIN * 2;
+    const rinkH = HEIGHT - RINK_MARGIN * 2;
+    const cornerRadius = 56;
+    const goalLineOffset = 58;
+    const leftGoalX = rinkX + goalLineOffset;
+    const rightGoalX = rinkX + rinkW - goalLineOffset;
+
+    // Outer arena surround
+    ctx.fillStyle = "#0f172a";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    // Rink boards
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(RINK_MARGIN, RINK_MARGIN, WIDTH - RINK_MARGIN * 2, HEIGHT - RINK_MARGIN * 2);
+    // Clip all rink markings inside the rounded boards
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(rinkX, rinkY, rinkW, rinkH, cornerRadius);
+    ctx.clip();
+
+    // Ice-colored background with subtle sheen
+    const iceGrad = ctx.createLinearGradient(0, rinkY, 0, rinkY + rinkH);
+    iceGrad.addColorStop(0, "#eef7fc");
+    iceGrad.addColorStop(0.5, "#f8fcff");
+    iceGrad.addColorStop(1, "#e5f2fa");
+    ctx.fillStyle = iceGrad;
+    ctx.fillRect(rinkX, rinkY, rinkW, rinkH);
+
+    // Goal lines (red)
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(leftGoalX, rinkY);
+    ctx.lineTo(leftGoalX, rinkY + rinkH);
+    ctx.moveTo(rightGoalX, rinkY);
+    ctx.lineTo(rightGoalX, rinkY + rinkH);
+    ctx.stroke();
 
     // Blue lines
-    ctx.fillStyle = "rgba(37, 99, 235, 0.35)";
-    ctx.fillRect(WIDTH * 0.32 - 3, RINK_MARGIN, 6, HEIGHT - RINK_MARGIN * 2);
-    ctx.fillRect(WIDTH * 0.68 - 3, RINK_MARGIN, 6, HEIGHT - RINK_MARGIN * 2);
+    const leftBlueX = rinkX + rinkW * 0.34;
+    const rightBlueX = rinkX + rinkW * 0.66;
+    ctx.fillStyle = "rgba(37, 99, 235, 0.78)";
+    ctx.fillRect(leftBlueX - 4, rinkY, 8, rinkH);
+    ctx.fillRect(rightBlueX - 4, rinkY, 8, rinkH);
 
     // Center red line
-    ctx.fillStyle = "rgba(220, 38, 38, 0.45)";
-    ctx.fillRect(WIDTH / 2 - 3, RINK_MARGIN, 6, HEIGHT - RINK_MARGIN * 2);
+    ctx.fillStyle = "rgba(220, 38, 38, 0.85)";
+    ctx.fillRect(WIDTH / 2 - 4, rinkY, 8, rinkH);
 
-    // Center faceoff circle
+    // Center faceoff circle & dot
     ctx.beginPath();
-    ctx.arc(WIDTH / 2, HEIGHT / 2, 72, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(37, 99, 235, 0.45)";
+    ctx.arc(WIDTH / 2, HEIGHT / 2, 74, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(37, 99, 235, 0.8)";
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Center dot
     ctx.beginPath();
-    ctx.arc(WIDTH / 2, HEIGHT / 2, 6, 0, Math.PI * 2);
+    ctx.arc(WIDTH / 2, HEIGHT / 2, 7, 0, Math.PI * 2);
     ctx.fillStyle = "#2563eb";
     ctx.fill();
 
+    // End-zone faceoff circles & dots
+    const faceoffSpots = [
+      { x: rinkX + rinkW * 0.2, y: rinkY + rinkH * 0.25 },
+      { x: rinkX + rinkW * 0.2, y: rinkY + rinkH * 0.75 },
+      { x: rinkX + rinkW * 0.8, y: rinkY + rinkH * 0.25 },
+      { x: rinkX + rinkW * 0.8, y: rinkY + rinkH * 0.75 },
+    ];
+
+    faceoffSpots.forEach((spot) => {
+      ctx.beginPath();
+      ctx.arc(spot.x, spot.y, 52, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(220, 38, 38, 0.75)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(spot.x, spot.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#dc2626";
+      ctx.fill();
+    });
+
+    // Neutral-zone faceoff dots
+    const neutralDots = [
+      { x: leftBlueX + 38, y: rinkY + rinkH * 0.25 },
+      { x: leftBlueX + 38, y: rinkY + rinkH * 0.75 },
+      { x: rightBlueX - 38, y: rinkY + rinkH * 0.25 },
+      { x: rightBlueX - 38, y: rinkY + rinkH * 0.75 },
+    ];
+
+    ctx.fillStyle = "#dc2626";
+    neutralDots.forEach((dot) => {
+      ctx.beginPath();
+      ctx.arc(dot.x, dot.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
     // Goal creases
-    ctx.fillStyle = "rgba(56, 189, 248, 0.28)";
+    ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
     ctx.strokeStyle = "#dc2626";
     ctx.lineWidth = 2;
 
-    // Left goal crease
     ctx.beginPath();
-    ctx.arc(RINK_MARGIN, HEIGHT / 2, GOAL_WIDTH / 2, -Math.PI / 2, Math.PI / 2);
+    ctx.arc(leftGoalX, HEIGHT / 2, GOAL_WIDTH / 2, -Math.PI / 2, Math.PI / 2);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Right goal crease
     ctx.beginPath();
-    ctx.arc(WIDTH - RINK_MARGIN, HEIGHT / 2, GOAL_WIDTH / 2, Math.PI / 2, -Math.PI / 2);
+    ctx.arc(rightGoalX, HEIGHT / 2, GOAL_WIDTH / 2, Math.PI / 2, -Math.PI / 2);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Goal mouths
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(0, GOAL_TOP, RINK_MARGIN, GOAL_WIDTH);
-    ctx.fillRect(WIDTH - RINK_MARGIN, GOAL_TOP, RINK_MARGIN, GOAL_WIDTH);
+    // Goal nets inside the canvas
+    const netDepth = 22;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
+    ctx.strokeStyle = "#dc2626";
+    ctx.lineWidth = 3;
+
+    ctx.fillRect(leftGoalX - netDepth, GOAL_TOP, netDepth, GOAL_WIDTH);
+    ctx.strokeRect(leftGoalX - netDepth, GOAL_TOP, netDepth, GOAL_WIDTH);
+
+    ctx.fillRect(rightGoalX, GOAL_TOP, netDepth, GOAL_WIDTH);
+    ctx.strokeRect(rightGoalX, GOAL_TOP, netDepth, GOAL_WIDTH);
+
+    ctx.restore();
+
+    // Rink boards border
+    ctx.beginPath();
+    ctx.roundRect(rinkX, rinkY, rinkW, rinkH, cornerRadius);
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 5;
+    ctx.stroke();
   }
 
   function drawPaddle(paddle) {
