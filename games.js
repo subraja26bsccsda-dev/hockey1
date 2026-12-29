@@ -3,6 +3,7 @@
 
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
+  const soundToggleBtn = document.getElementById("soundToggleBtn");
   const mainMenuOverlay = document.getElementById("mainMenuOverlay");
   const startGameBtn = document.getElementById("startGameBtn");
   const levelButtons = document.querySelectorAll(".level-btn");
@@ -40,8 +41,109 @@
     collisionMessage: "",
     collisionTimer: 0,
     elapsedTime: 0,
+    soundEnabled: true,
     lastTime: 0,
   };
+
+  let sharedAudioCtx = null;
+  let bgMusicInterval = null;
+  const goalParticles = [];
+
+  function getAudioContext() {
+    if (!state.soundEnabled) return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === "suspended") {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    return sharedAudioCtx;
+  }
+
+  function startBgMusic() {
+    if (!state.soundEnabled || bgMusicInterval) return;
+    const notes = [261.63, 329.63, 392.0, 329.63];
+    let step = 0;
+
+    bgMusicInterval = setInterval(() => {
+      if (!state.soundEnabled || state.levelComplete) return;
+      const audioCtx = getAudioContext();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(notes[step % notes.length], now);
+      gain.gain.setValueAtTime(0.035, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+      step += 1;
+    }, 320);
+  }
+
+  function stopBgMusic() {
+    if (bgMusicInterval) {
+      clearInterval(bgMusicInterval);
+      bgMusicInterval = null;
+    }
+  }
+
+  function playCollisionSound() {
+    try {
+      const audioCtx = getAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(65, now + 0.14);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } catch {
+      // Ignore audio errors
+    }
+  }
+
+  function spawnGoalParticles(x, y) {
+    const colors = ["#facc15", "#38bdf8", "#ef4444", "#4ade80"];
+    for (let i = 0; i < 28; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 90 + Math.random() * 220;
+      goalParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.9 + Math.random() * 0.5,
+        maxLife: 1.4,
+        color: colors[i % colors.length],
+        size: 3 + Math.random() * 4,
+      });
+    }
+  }
+
+  if (soundToggleBtn) {
+    soundToggleBtn.addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled;
+      soundToggleBtn.textContent = state.soundEnabled ? "Sound: ON" : "Sound: OFF";
+      if (state.soundEnabled) {
+        startBgMusic();
+      } else {
+        stopBgMusic();
+      }
+    });
+  }
 
   function playGoalSound() {
     try {
@@ -319,6 +421,7 @@
     state.elapsedTime = 0;
     if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
     if (levelOverlay) levelOverlay.classList.add("hidden");
+    startBgMusic();
     resetPositions(1);
   }
 
@@ -344,6 +447,7 @@
     if (mainMenuOverlay) mainMenuOverlay.classList.add("hidden");
     if (mainMenuBtn) mainMenuBtn.classList.add("hidden");
     if (levelOverlay) levelOverlay.classList.add("hidden");
+    startBgMusic();
     resetPositions(1);
   }
 
@@ -483,6 +587,7 @@
         if (dist < minDist) {
           state.lives = Math.max(0, state.lives - 1);
           state.collisions += 1;
+          playCollisionSound();
           state.collisionMessage = `Collision! ${defender.label} — Lives left: ${state.lives}`;
           state.collisionTimer = 1.5;
 
@@ -620,6 +725,7 @@
       state.lastScorer = `GOAL SCORED! +${goalPoints}`;
       state.goalBannerTimer = 2.0;
       state.goalAnimTimer = 1.2;
+      spawnGoalParticles(rightGoalX, HEIGHT / 2);
       playGoalSound();
 
       state.levelComplete = true;
@@ -795,6 +901,16 @@
     }
     if (state.pointsPopupTimer > 0) {
       state.pointsPopupTimer = Math.max(0, state.pointsPopupTimer - dt);
+    }
+
+    for (let i = goalParticles.length - 1; i >= 0; i--) {
+      const p = goalParticles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) {
+        goalParticles.splice(i, 1);
+      }
     }
     if (state.collisionTimer > 0) {
       state.collisionTimer = Math.max(0, state.collisionTimer - dt);
@@ -1164,6 +1280,17 @@
     drawPaddle(player);
     drawPaddle(ai);
     drawPuck();
+
+    for (const p of goalParticles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     drawHUD();
   }
 
