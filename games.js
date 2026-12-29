@@ -63,11 +63,16 @@
       x: 360,
       y: 135,
       radius: 24,
-      speed: 140,
+      speed: 175,
       dir: 1,
-      axis: "x",
+      vxDir: 1,
+      vyDir: 1,
+      axis: "diag",
       minRange: 250,
       maxRange: 470,
+      minY: 70,
+      maxY: 250,
+      turnTimer: 2.2,
       minLevel: 1,
       color: "#ea580c",
       stroke: "#9a3412",
@@ -78,11 +83,14 @@
       x: 520,
       y: 300,
       radius: 26,
-      speed: 190,
+      speed: 235,
       dir: -1,
+      vxDir: 0,
+      vyDir: -1,
       axis: "y",
       minRange: 90,
       maxRange: 510,
+      turnTimer: 2.6,
       minLevel: 1,
       color: "#7c3aed",
       stroke: "#4c1d95",
@@ -93,11 +101,14 @@
       x: 680,
       y: 430,
       radius: 24,
-      speed: 250,
+      speed: 295,
       dir: 1,
+      vxDir: 0,
+      vyDir: 1,
       axis: "y",
       minRange: 170,
       maxRange: 530,
+      turnTimer: 1.9,
       minLevel: 1,
       color: "#0d9488",
       stroke: "#115e59",
@@ -108,11 +119,16 @@
       x: 360,
       y: 465,
       radius: 24,
-      speed: 175,
+      speed: 210,
       dir: -1,
-      axis: "x",
+      vxDir: -1,
+      vyDir: 1,
+      axis: "diag",
       minRange: 250,
       maxRange: 470,
+      minY: 350,
+      maxY: 530,
+      turnTimer: 2.4,
       minLevel: 3,
       color: "#db2777",
       stroke: "#831843",
@@ -123,11 +139,14 @@
       x: 830,
       y: 300,
       radius: 25,
-      speed: 225,
+      speed: 270,
       dir: 1,
+      vxDir: 0,
+      vyDir: 1,
       axis: "y",
       minRange: 130,
       maxRange: 470,
+      turnTimer: 2.1,
       minLevel: 3,
       color: "#ca8a04",
       stroke: "#713f12",
@@ -482,20 +501,58 @@
     const speedMultiplier = 1 + Math.min(0.65, state.elapsedTime * 0.015);
 
     for (const defender of getActiveDefenders()) {
-      const rinkMin = RINK_MARGIN + defender.radius;
-      const rinkMax =
-        (defender.axis === "x" ? WIDTH : HEIGHT) - RINK_MARGIN - defender.radius;
-      const minBound = Math.max(rinkMin, defender.minRange);
-      const maxBound = Math.min(rinkMax, defender.maxRange);
+      defender.turnTimer -= dt;
+      if (defender.turnTimer <= 0) {
+        defender.turnTimer = 1.8 + Math.random() * 1.4;
+        if (defender.axis === "diag") {
+          if (Math.random() < 0.5) defender.vxDir *= -1;
+          else defender.vyDir *= -1;
+        } else {
+          defender.dir *= -1;
+        }
+      }
 
-      defender[defender.axis] += defender.speed * speedMultiplier * defender.dir * dt;
+      if (defender.axis === "diag") {
+        const minX = Math.max(RINK_MARGIN + defender.radius, defender.minRange);
+        const maxX = Math.min(WIDTH - RINK_MARGIN - defender.radius, defender.maxRange);
+        const minY = Math.max(RINK_MARGIN + defender.radius, defender.minY);
+        const maxY = Math.min(HEIGHT - RINK_MARGIN - defender.radius, defender.maxY);
 
-      if (defender[defender.axis] <= minBound) {
-        defender[defender.axis] = minBound;
-        defender.dir = 1;
-      } else if (defender[defender.axis] >= maxBound) {
-        defender[defender.axis] = maxBound;
-        defender.dir = -1;
+        const diagStep = (defender.speed * speedMultiplier * dt) / Math.SQRT2;
+        defender.x += diagStep * defender.vxDir;
+        defender.y += diagStep * defender.vyDir;
+
+        if (defender.x <= minX) {
+          defender.x = minX;
+          defender.vxDir = 1;
+        } else if (defender.x >= maxX) {
+          defender.x = maxX;
+          defender.vxDir = -1;
+        }
+
+        if (defender.y <= minY) {
+          defender.y = minY;
+          defender.vyDir = 1;
+        } else if (defender.y >= maxY) {
+          defender.y = maxY;
+          defender.vyDir = -1;
+        }
+      } else {
+        const rinkMin = RINK_MARGIN + defender.radius;
+        const rinkMax =
+          (defender.axis === "x" ? WIDTH : HEIGHT) - RINK_MARGIN - defender.radius;
+        const minBound = Math.max(rinkMin, defender.minRange);
+        const maxBound = Math.min(rinkMax, defender.maxRange);
+
+        defender[defender.axis] += defender.speed * speedMultiplier * defender.dir * dt;
+
+        if (defender[defender.axis] <= minBound) {
+          defender[defender.axis] = minBound;
+          defender.dir = 1;
+        } else if (defender[defender.axis] >= maxBound) {
+          defender[defender.axis] = maxBound;
+          defender.dir = -1;
+        }
       }
     }
   }
