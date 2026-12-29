@@ -21,6 +21,7 @@
   const state = {
     level: 1,
     lives: 3,
+    timeLeft: 60,
     playerScore: 0,
     aiScore: 0,
     goalBannerTimer: 0,
@@ -220,6 +221,7 @@
   function resetGame() {
     state.level = 1;
     state.lives = 3;
+    state.timeLeft = 60;
     state.playerScore = 0;
     state.aiScore = 0;
     state.goalBannerTimer = 0;
@@ -236,10 +238,12 @@
     nextLevelBtn.addEventListener("click", () => {
       if (state.gameOver) {
         state.lives = 3;
+        state.timeLeft = 60;
         state.gameOver = false;
       } else {
         state.level += 1;
         state.lives = 3;
+        state.timeLeft = 60;
       }
       state.levelComplete = false;
       state.goalBannerTimer = 0;
@@ -572,6 +576,19 @@
 
     state.elapsedTime += dt;
 
+    if (state.level === 3) {
+      state.timeLeft = Math.max(0, state.timeLeft - dt);
+      if (state.timeLeft <= 0) {
+        state.gameOver = true;
+        state.levelComplete = true;
+        if (overlayTitle) overlayTitle.textContent = "TIME UP!";
+        if (overlayMessage) overlayMessage.textContent = "60 seconds elapsed in Level 3!";
+        if (nextLevelBtn) nextLevelBtn.textContent = "Restart Level";
+        if (levelOverlay) levelOverlay.classList.remove("hidden");
+        return;
+      }
+    }
+
     updatePlayer(dt);
     updateAI(dt);
     updateDefenders(dt);
@@ -823,6 +840,14 @@
     ctx.textAlign = "right";
     ctx.fillStyle = "#1e293b";
     ctx.fillText(`Level ${state.level}`, WIDTH - 32, 28);
+
+    if (state.level === 3) {
+      const secs = Math.ceil(state.timeLeft);
+      ctx.textAlign = "center";
+      ctx.font = "bold 22px 'Segoe UI', sans-serif";
+      ctx.fillStyle = secs <= 10 ? "#dc2626" : "#0f172a";
+      ctx.fillText(`Time: ${secs}s`, WIDTH / 2, 58);
+    }
 
     if (state.goalBannerTimer > 0) {
       ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
