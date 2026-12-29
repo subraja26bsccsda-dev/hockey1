@@ -186,6 +186,28 @@
   }
 
   function updatePuck(dt) {
+    let moveX = 0;
+    let moveY = 0;
+
+    if (keys["w"] || keys["arrowup"]) moveY -= 1;
+    if (keys["s"] || keys["arrowdown"]) moveY += 1;
+    if (keys["a"] || keys["arrowleft"]) moveX -= 1;
+    if (keys["d"] || keys["arrowright"]) moveX += 1;
+
+    if (moveX !== 0 || moveY !== 0) {
+      const len = Math.hypot(moveX, moveY);
+      moveX /= len;
+      moveY /= len;
+
+      const accel = 18;
+      const targetVx = moveX * puck.speed;
+      const targetVy = moveY * puck.speed;
+      const blend = Math.min(1, accel * dt);
+
+      puck.vx += (targetVx - puck.vx) * blend;
+      puck.vy += (targetVy - puck.vy) * blend;
+    }
+
     puck.x += puck.vx * dt;
     puck.y += puck.vy * dt;
     puckPosition.x = puck.x;
