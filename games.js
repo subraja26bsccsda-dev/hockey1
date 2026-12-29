@@ -19,8 +19,40 @@
     aiScore: 0,
     goalBannerTimer: 0,
     lastScorer: "",
+    collisionMessage: "",
+    collisionTimer: 0,
     lastTime: 0,
   };
+
+  const defenders = [
+    {
+      x: 360,
+      y: 170,
+      radius: 24,
+      color: "#ea580c",
+      stroke: "#9a3412",
+      accent: "#fed7aa",
+      label: "Defender #4",
+    },
+    {
+      x: 540,
+      y: 300,
+      radius: 26,
+      color: "#7c3aed",
+      stroke: "#4c1d95",
+      accent: "#ddd6fe",
+      label: "Defender #19",
+    },
+    {
+      x: 720,
+      y: 430,
+      radius: 24,
+      color: "#0d9488",
+      stroke: "#115e59",
+      accent: "#99f6e4",
+      label: "Defender #77",
+    },
+  ];
 
   const player = {
     x: 200,
@@ -185,6 +217,33 @@
     }
   }
 
+  function checkDefenderCollisions() {
+    for (const defender of defenders) {
+      const dx = puck.x - defender.x;
+      const dy = puck.y - defender.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = puck.radius + defender.radius;
+
+      if (dist > 0 && dist < minDist) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = minDist - dist;
+
+        puck.x += nx * overlap;
+        puck.y += ny * overlap;
+
+        const dot = puck.vx * nx + puck.vy * ny;
+        if (dot < 0) {
+          puck.vx -= 1.85 * dot * nx;
+          puck.vy -= 1.85 * dot * ny;
+        }
+
+        state.collisionMessage = `Collision! Puck hit ${defender.label}`;
+        state.collisionTimer = 1.2;
+      }
+    }
+  }
+
   function updatePuck(dt) {
     let moveX = 0;
     let moveY = 0;
@@ -263,11 +322,15 @@
 
     resolvePaddleCollision(player);
     resolvePaddleCollision(ai);
+    checkDefenderCollisions();
   }
 
   function update(dt) {
     if (state.goalBannerTimer > 0) {
       state.goalBannerTimer = Math.max(0, state.goalBannerTimer - dt);
+    }
+    if (state.collisionTimer > 0) {
+      state.collisionTimer = Math.max(0, state.collisionTimer - dt);
     }
 
     updatePlayer(dt);
@@ -427,6 +490,29 @@
     ctx.fill();
   }
 
+  function drawDefenders() {
+    for (const defender of defenders) {
+      ctx.beginPath();
+      ctx.arc(defender.x, defender.y, defender.radius, 0, Math.PI * 2);
+      ctx.fillStyle = defender.color;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = defender.stroke;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(defender.x, defender.y, defender.radius * 0.52, 0, Math.PI * 2);
+      ctx.fillStyle = defender.accent;
+      ctx.fill();
+
+      ctx.font = "bold 12px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = defender.stroke;
+      ctx.fillText(defender.label.split("#")[1], defender.x, defender.y);
+    }
+  }
+
   function drawPuck() {
     ctx.save();
 
@@ -479,10 +565,20 @@
       ctx.fillStyle = "#f8fafc";
       ctx.fillText(state.lastScorer, WIDTH / 2, HEIGHT / 2);
     }
+    if (state.collisionTimer > 0 && state.collisionMessage) {
+      ctx.fillStyle = "rgba(185, 28, 28, 0.9)";
+      ctx.fillRect(WIDTH / 2 - 190, HEIGHT - 68, 380, 38);
+      ctx.font = "bold 18px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(state.collisionMessage, WIDTH / 2, HEIGHT - 49);
+    }
   }
 
   function render() {
     drawRink();
+    drawDefenders();
     drawPaddle(player);
     drawPaddle(ai);
     drawPuck();
