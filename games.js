@@ -23,6 +23,9 @@
     lives: 3,
     timeLeft: 60,
     playerScore: 0,
+    goals: 0,
+    collisions: 0,
+    pointsPopupTimer: 0,
     aiScore: 0,
     goalBannerTimer: 0,
     goalAnimTimer: 0,
@@ -223,6 +226,9 @@
     state.lives = 3;
     state.timeLeft = 60;
     state.playerScore = 0;
+    state.goals = 0;
+    state.collisions = 0;
+    state.pointsPopupTimer = 0;
     state.aiScore = 0;
     state.goalBannerTimer = 0;
     state.goalAnimTimer = 0;
@@ -366,6 +372,7 @@
 
         if (dist < minDist) {
           state.lives = Math.max(0, state.lives - 1);
+          state.collisions += 1;
           state.collisionMessage = `Collision! ${defender.label} — Lives left: ${state.lives}`;
           state.collisionTimer = 1.5;
 
@@ -460,8 +467,10 @@
     // Right goal area
     const rightGoalX = WIDTH - RINK_MARGIN - 58;
     if (puck.x + puck.radius >= rightGoalX && inGoalMouth) {
-      state.playerScore += 1;
-      state.lastScorer = "GOAL SCORED!";
+      state.playerScore += 100;
+      state.goals += 1;
+      state.pointsPopupTimer = 1.6;
+      state.lastScorer = "GOAL SCORED! +100";
       state.goalBannerTimer = 2.0;
       state.goalAnimTimer = 1.2;
       playGoalSound();
@@ -567,6 +576,9 @@
     }
     if (state.goalAnimTimer > 0) {
       state.goalAnimTimer = Math.max(0, state.goalAnimTimer - dt);
+    }
+    if (state.pointsPopupTimer > 0) {
+      state.pointsPopupTimer = Math.max(0, state.pointsPopupTimer - dt);
     }
     if (state.collisionTimer > 0) {
       state.collisionTimer = Math.max(0, state.collisionTimer - dt);
@@ -818,18 +830,16 @@
   }
 
   function drawHUD() {
-    ctx.font = "bold 28px 'Segoe UI', sans-serif";
+    ctx.font = "bold 24px 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
 
     ctx.fillStyle = "#1e3a8a";
-    ctx.fillText(`BLUE ${state.playerScore}`, WIDTH * 0.38, 26);
+    ctx.fillText(`Score: ${state.playerScore}`, WIDTH * 0.5, 24);
 
-    ctx.fillStyle = "#334155";
-    ctx.fillText("-", WIDTH * 0.5, 26);
-
-    ctx.fillStyle = "#991b1b";
-    ctx.fillText(`${state.aiScore} RED`, WIDTH * 0.62, 26);
+    ctx.font = "600 14px 'Segoe UI', sans-serif";
+    ctx.fillStyle = "#475569";
+    ctx.fillText(`Goals: ${state.goals}  |  Collisions: ${state.collisions}`, WIDTH * 0.5, 52);
 
     // Remaining lives display
     ctx.font = "bold 20px 'Segoe UI', sans-serif";
@@ -846,7 +856,18 @@
       ctx.textAlign = "center";
       ctx.font = "bold 22px 'Segoe UI', sans-serif";
       ctx.fillStyle = secs <= 10 ? "#dc2626" : "#0f172a";
-      ctx.fillText(`Time: ${secs}s`, WIDTH / 2, 58);
+      ctx.fillText(`Time: ${secs}s`, WIDTH / 2, 74);
+    }
+
+    if (state.pointsPopupTimer > 0) {
+      const progress = 1 - state.pointsPopupTimer / 1.6;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - progress);
+      ctx.font = "bold 28px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#16a34a";
+      ctx.fillText("+100 PTS!", WIDTH - 120, HEIGHT / 2 - 40 - progress * 45);
+      ctx.restore();
     }
 
     if (state.goalBannerTimer > 0) {
